@@ -12,7 +12,7 @@ name: Update CVE database (NVD raw cache + backports)
 # Every run rebuilds cve.db from the raw cache, so a change to CVEScannerV3's
 # import rules reaches the database on the next run of any mode; NVD itself is
 # asked only for what changed since the cache's last_mod. An incremental run
-# therefore takes minutes. A FULL run (1st of each month, or on demand)
+# therefore takes minutes. A FULL run (first Saturday of each month, or on demand)
 # refetches the whole cache to self-heal drift; the cache is also refetched in
 # full when it is missing or older than NVD's 120-day lastMod window allows.
 #
@@ -35,9 +35,11 @@ on:
         type: string
         default: ""
   schedule:
-    # 03:00 UTC on the 1st and 15th. The 1st-of-month run is forced to full
-    # (see the 'Decide mode' step); the 15th is incremental.
-    - cron: "0 3 1,15 * *"
+    # 03:00 UTC every Saturday. The run on the first Saturday of the month
+    # (day 01-07) is full, the others are incremental (see the 'Decide mode'
+    # step). Each scanning host fetches the result on Sunday from its crontab
+    # (checkfix_tools_monorepo scripts/cve-db-cron.sh, checkfix_tools_monorepo-9se).
+    - cron: "0 3 * * 6"
 
 permissions:
   contents: write
@@ -151,11 +153,9 @@ jobs:
       - name: Decide mode (incremental vs full)
         id: mode
         run: |
-          # Priority: manual input > 1st-of-month forced full > incremental.
-          MODE="${{ github.event.inputs.mode }}"
-          if [ -z "$MODE" ]; then
-            if [ "$(date -u +%d)" = "01" ]; then MODE=full; else MODE=incremental; fi
-          fi
+          # Priority: manual input > full on the first Saturday (day 01-07) >
+          # incremental. Test: .github/scripts/test-decide-mode.sh.
+          MODE=$(.github/scripts/decide-mode.sh "${{ github.event.inputs.mode }}" "$(date -u +%d)")
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"
           echo "Selected mode: $MODE"
 

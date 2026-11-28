@@ -29,6 +29,12 @@ the files from `origin/code-history` (it was not).
 Part of the CheckFix tool group under `/checkfix/tools`. Build and test commands live in
 this repo's `README.md` / `Makefile`; document them here as they stabilise.
 
+**Schedule.** `update.yaml` runs every Saturday at 03:00 UTC. The run on the first Saturday
+of the month (day 01-07) is full, the others are incremental; a manual `mode` input wins.
+`.github/scripts/decide-mode.sh` picks the mode, and `.github/scripts/test-decide-mode.sh`
+tests it and the cron line (offline, run it by hand). Each scanning host fetches the result on
+Sunday from its crontab (checkfix_tools_monorepo `scripts/cve-db-cron.sh`).
+
 ## Session Completion (Landing the Plane)
 
 When ending a work session, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
